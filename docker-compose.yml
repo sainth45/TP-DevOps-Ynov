@@ -1,0 +1,78 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: proshop-prometheus
+    restart: always
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - proshop-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: proshop-grafana
+    restart: always
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - proshop-network
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: proshop-node-exporter
+    restart: always
+    ports:
+      - "9100:9100"
+    networks:
+      - proshop-network
+
+  mongo:
+    image: mongo:6
+    container_name: proshop-mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - proshop-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: proshop-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+    networks:
+      - proshop-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: proshop-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - proshop-network
+
+networks:
+  proshop-network:
+    driver: bridge
+
+volumes:
+  grafana-storage:
+  mongo-data:
